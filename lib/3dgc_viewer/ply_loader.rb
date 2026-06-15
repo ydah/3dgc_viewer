@@ -202,8 +202,8 @@ module ThreeDgcViewer
       header_text = header_text.dup.force_encoding(Encoding::UTF_8)
       raise PlyError, "PLY header is not valid UTF-8" unless header_text.valid_encoding?
 
-      lines = header_text.each_line
-      first_line = lines.next&.strip
+      lines = header_text.lines
+      first_line = lines.shift&.strip
       raise PlyError, "PLY header must start with ply" unless first_line == "ply"
 
       format = nil
@@ -263,6 +263,10 @@ module ThreeDgcViewer
           property_map[property.name] = property
           offset += property.size
           raise PlyError, "PLY vertex stride exceeds #{MAX_VERTEX_STRIDE} bytes" if offset > MAX_VERTEX_STRIDE
+        when "end_header"
+          next
+        else
+          raise PlyError, "unsupported PLY header directive: #{tokens[0]}"
         end
       end
 
@@ -692,6 +696,9 @@ module ThreeDgcViewer
       values = line.strip.split(/\s+/)
       if values.length < header.properties.length
         raise PlyError, "PLY ASCII row has too few values at vertex #{index}"
+      end
+      if values.length > header.properties.length
+        raise PlyError, "PLY ASCII row has too many values at vertex #{index}"
       end
 
       values

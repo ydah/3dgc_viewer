@@ -465,6 +465,21 @@ RSpec.describe ThreeDgcViewer::PlyLoader do
       .to raise_error(ThreeDgcViewer::PlyError, /invalid format line/)
   end
 
+  it "rejects unsupported PLY header directives" do
+    bytes = "ply\nformat binary_little_endian 1.0\nunknown_directive value\nelement vertex 0\nend_header\n"
+
+    expect { described_class.parse_bytes(bytes.b) }
+      .to raise_error(ThreeDgcViewer::PlyError, /unsupported PLY header directive/)
+  end
+
+  it "rejects ASCII vertex rows with extra values" do
+    properties = REQUIRED_3D.map { |name| ["float", name] }
+    row = [1.0, 2.0, 3.0, 0.4, 0.1, 0.2, 0.3, 1.0, 0.0, 0.0, 0.0, 0.7, 0.8, 0.9, 99.0]
+
+    expect { described_class.parse_bytes(build_ply(properties, [row], format: "ascii")) }
+      .to raise_error(ThreeDgcViewer::PlyError, /too many values/)
+  end
+
   it "rejects excessive PLY vertex property counts" do
     header = +"ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
     (described_class::MAX_VERTEX_PROPERTIES + 1).times do |index|
