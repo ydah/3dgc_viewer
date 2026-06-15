@@ -480,6 +480,45 @@ RSpec.describe ThreeDgcViewer::PlyLoader do
       .to raise_error(ThreeDgcViewer::PlyError, /too many values/)
   end
 
+  it "skips non-vertex elements after vertex data" do
+    properties = REQUIRED_3D.map { |name| ["float", name] }
+    row = [1.0, 2.0, 3.0, 0.4, 0.1, 0.2, 0.3, 1.0, 0.0, 0.0, 0.0, 0.7, 0.8, 0.9]
+    header = +"ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
+    properties.each { |type, name| header << "property #{type} #{name}\n" }
+    header << "element face 1\nproperty list uchar int vertex_indices\nend_header\n"
+    vertex = properties.each_with_index.map { |(type, _name), index| pack_scalar(type, row[index]) }.join
+    face = [3].pack("C") + [0, 1, 2].pack("l<*")
+
+    set = described_class.parse_bytes((header + vertex + face).b)
+
+    expect(set.count).to eq(1)
+  end
+
+  it "rejects truncated non-vertex list elements after vertex data" do
+    properties = REQUIRED_3D.map { |name| ["float", name] }
+    row = [1.0, 2.0, 3.0, 0.4, 0.1, 0.2, 0.3, 1.0, 0.0, 0.0, 0.0, 0.7, 0.8, 0.9]
+    header = +"ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
+    properties.each { |type, name| header << "property #{type} #{name}\n" }
+    header << "element face 1\nproperty list uchar int vertex_indices\nend_header\n"
+    vertex = properties.each_with_index.map { |(type, _name), index| pack_scalar(type, row[index]) }.join
+    truncated_face = [3].pack("C") + [0, 1].pack("l<*")
+
+    expect { described_class.parse_bytes((header + vertex + truncated_face).b) }
+      .to raise_error(ThreeDgcViewer::PlyError, /too short.*face\.vertex_indices/)
+  end
+
+  it "rejects malformed ASCII non-vertex rows after vertex data" do
+    properties = REQUIRED_3D.map { |name| ["float", name] }
+    row = Array.new(properties.length, 0.0)
+    header = +"ply\nformat ascii 1.0\nelement vertex 1\n"
+    properties.each { |type, name| header << "property #{type} #{name}\n" }
+    header << "element face 1\nproperty list uchar int vertex_indices\nend_header\n"
+    body = "#{row.join(" ")}\n3 0 1 2 9\n"
+
+    expect { described_class.parse_bytes((header + body).b) }
+      .to raise_error(ThreeDgcViewer::PlyError, /too many values while skipping face/)
+  end
+
   it "rejects excessive PLY vertex property counts" do
     header = +"ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
     (described_class::MAX_VERTEX_PROPERTIES + 1).times do |index|

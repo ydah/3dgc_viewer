@@ -414,15 +414,13 @@ module ThreeDgcViewer
 
     def parse_gaussian3d(header)
       require_properties(header, REQUIRED_3DGS_FIELDS)
-      skip_elements_before_vertex(header)
 
       items = @retain_items ? [] : nil
       packed = Gaussian.packed_buffer(:gaussian3d, header.vertex_count)
       statistics = StatisticsBuilder.new(header.vertex_count)
       row_unpack_directive = vertex_row_unpack_directive(header)
 
-      header.vertex_count.times do |index|
-        row = read_row(header, index, row_unpack_directive)
+      read_body_elements(header, row_unpack_directive) do |index, row|
         sh = [
           read(header, row, "f_dc_0", vertex_index: index),
           read(header, row, "f_dc_1", vertex_index: index),
@@ -480,15 +478,13 @@ module ThreeDgcViewer
 
     def parse_gaussian4d(header)
       require_properties(header, REQUIRED_3DGS_FIELDS + REQUIRED_STG_LITE_FIELDS)
-      skip_elements_before_vertex(header)
 
       items = @retain_items ? [] : nil
       packed = Gaussian.packed_buffer(:gaussian4d, header.vertex_count)
       statistics = StatisticsBuilder.new(header.vertex_count)
       row_unpack_directive = vertex_row_unpack_directive(header)
 
-      header.vertex_count.times do |index|
-        row = read_row(header, index, row_unpack_directive)
+      read_body_elements(header, row_unpack_directive) do |index, row|
         motion = 9.times.map { |i| read(header, row, "motion_#{i}", vertex_index: index) }
         position = [
           read(header, row, "x", vertex_index: index),
@@ -581,19 +577,24 @@ module ThreeDgcViewer
       harmonic_index < ((@sh_degree + 1) * (@sh_degree + 1))
     end
 
-    def skip_elements_before_vertex(header)
+    def read_body_elements(header, row_unpack_directive)
       header.elements.each do |element|
-        return if element.name == "vertex"
+        if element.name == "vertex"
+          element.count.times do |index|
+            yield index, read_row(header, index, row_unpack_directive)
+          end
+          next
+        end
 
         skip_element(element, header.format)
       end
+      ensure_no_trailing_body_data!
     end
 
     def skip_element(element, format)
       element.count.times do |index|
         if format == :ascii
-          line = @io.gets
-          raise PlyError, "PLY body is too short while skipping #{element.name} at row #{index}" unless line
+          skip_ascii_element_row(element, index)
           next
         end
 
@@ -601,6 +602,49 @@ module ThreeDgcViewer
           skip_body_property(property, format, element.name, index)
         end
       end
+    end
+
+    def skip_ascii_element_row(element, index)
+      line = @io.gets
+      raise PlyError, "PLY body is too short while skipping #{element.name} at row #{index}" unless line
+
+      values = line.strip.split(/\s+/)
+      offset = 0
+      element.properties.each do |property|
+        context = "while skipping #{element.name}.#{property.name} at row #{index}"
+        token = values[offset]
+        raise PlyError, "PLY ASCII row has too few values #{context}" unless token
+
+        if property.list?
+          count = unpack_ascii_scalar(token, property.count_type, "#{element.name}.#{property.name} list count", index).to_i
+          raise PlyError, "negative PLY list count for #{element.name}.#{property.name} at row #{index}" if count.negative?
+          if count > MAX_LIST_VALUES
+            raise PlyError, "PLY list count for #{element.name}.#{property.name} at row #{index} exceeds #{MAX_LIST_VALUES}"
+          end
+
+          offset += 1
+          raise PlyError, "PLY ASCII row has too few values #{context}" if values.length < offset + count
+
+          count.times do |value_index|
+            unpack_ascii_scalar(values[offset + value_index], property.value_type, "#{element.name}.#{property.name}", index)
+          end
+          offset += count
+        else
+          unpack_ascii_scalar(token, property.type, "#{element.name}.#{property.name}", index)
+          offset += 1
+        end
+      end
+
+      return unless values.length > offset
+
+      raise PlyError, "PLY ASCII row has too many values while skipping #{element.name} at row #{index}"
+    end
+
+    def ensure_no_trailing_body_data!
+      trailing = @io.read(1)
+      return if trailing.nil? || trailing.empty?
+
+      raise PlyError, "PLY body has trailing data after declared elements"
     end
 
     def skip_body_property(property, format, element_name, row_index)
