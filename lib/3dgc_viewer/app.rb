@@ -48,6 +48,7 @@ module ThreeDgcViewer
     EXIT_SHADER_ERROR = 4
     EXIT_WGPU_ERROR = 5
     EXIT_WINDOW_ERROR = 6
+    EXIT_RESOURCE_ERROR = 7
     WGPU_GEM_REQUIREMENT = Gem::Requirement.new("~> 1.1")
 
     Options = Struct.new(
@@ -62,7 +63,7 @@ module ThreeDgcViewer
       :hidden, :smoke_frame, :smoke_resize,
       :smoke_camera, :assert_render_nonzero,
       :print_render_stats, :screenshot, :benchmark, :frame_sequence, :frame_sequence_count, :frame_sequence_step,
-      :max_gaussians, :max_file_bytes,
+      :max_gaussians, :max_file_bytes, :max_gpu_buffer_bytes,
       :eye, :target, :up, :fov, :znear, :zfar,
       :time, :time_speed, :time_range, :pause, :turntable_speed, :power_preference, :present_mode,
       :background_color, :exposure, :gamma, :brightness, :contrast,
@@ -119,6 +120,7 @@ module ThreeDgcViewer
         frame_sequence_step: nil,
         max_gaussians: PlyLoader::MAX_VERTEX_COUNT,
         max_file_bytes: nil,
+        max_gpu_buffer_bytes: nil,
         eye: nil,
         target: nil,
         up: nil,
@@ -219,6 +221,7 @@ module ThreeDgcViewer
         opts.on("--frame-sequence-step T", Float, "4D time step per sequence frame") { |value| options.frame_sequence_step = value }
         opts.on("--max-gaussians N", Integer, "Reject PLY files with more than N vertices") { |value| options.max_gaussians = value }
         opts.on("--max-file-bytes N", Integer, "Reject PLY files larger than N bytes") { |value| options.max_file_bytes = value }
+        opts.on("--max-gpu-buffer-bytes N", Integer, "Reject scenes with larger estimated GPU buffers") { |value| options.max_gpu_buffer_bytes = value }
         opts.on("--validate-ply", "Parse --file and exit") { options.validate_ply = true }
         opts.on("--print-scene-info", "Print parsed scene statistics and exit") { options.print_scene_info = true }
         opts.on("--print-gpu-info", "Print GPU/native library locator information and exit") { options.print_gpu_info = true }
@@ -257,6 +260,7 @@ module ThreeDgcViewer
       validate_sh_options(options)
       validate_max_gaussians_option(options)
       validate_max_file_bytes_option(options)
+      validate_positive_int("--max-gpu-buffer-bytes", options.max_gpu_buffer_bytes) if options.max_gpu_buffer_bytes
       validate_log_level(options.log_level)
       validate_file(options.file, option_name: "--file") if options.file
       validate_file(options.wgpu_native, option_name: "--wgpu-native") if options.wgpu_native
@@ -919,6 +923,7 @@ module ThreeDgcViewer
         sh_degree: @options.sh_degree,
         max_gaussians: @options.max_gaussians,
         max_file_bytes: @options.max_file_bytes,
+        max_gpu_buffer_bytes: @options.max_gpu_buffer_bytes,
         shader_dev: @options.shader_dev,
         watch_files: @options.watch,
         pair_capacity_factor: pair_capacity_factor,
@@ -1163,6 +1168,7 @@ module ThreeDgcViewer
       when ShaderError then EXIT_SHADER_ERROR
       when WgpuError then EXIT_WGPU_ERROR
       when WindowError then EXIT_WINDOW_ERROR
+      when ResourceError then EXIT_RESOURCE_ERROR
       else EXIT_RUNTIME_ERROR
       end
     end

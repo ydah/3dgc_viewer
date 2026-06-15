@@ -41,6 +41,7 @@ module ThreeDgcViewer
                    sh_degree: PlyLoader::MAX_SH_DEGREE,
                    max_gaussians: PlyLoader::MAX_VERTEX_COUNT,
                    max_file_bytes: nil,
+                   max_gpu_buffer_bytes: nil,
                    shader_dev: false, watch_files: false, pair_capacity_factor: 32, recent_files_store: nil)
       @window = window
       @logger = logger
@@ -59,6 +60,7 @@ module ThreeDgcViewer
       @sh_degree = PlyLoader.validate_sh_degree(sh_degree)
       @max_gaussians = PlyLoader.validate_max_vertex_count(max_gaussians)
       @max_file_bytes = PlyLoader.validate_max_file_bytes(max_file_bytes)
+      @max_gpu_buffer_bytes = validate_optional_positive_int(max_gpu_buffer_bytes, "max GPU buffer bytes")
       @shader_dev = shader_dev
       @render_width = positive_int(render_width)
       @render_height = positive_int(render_height)
@@ -192,6 +194,9 @@ module ThreeDgcViewer
         @logger.warn("ignored #{gaussian_set.statistics.invalid_count} invalid gaussians")
       end
       true
+    rescue ResourceError => e
+      @logger.error("scene load failed for #{path}: #{e.message}")
+      false
     rescue PlyError, SystemCallError => e
       @logger.error("PLY load failed for #{path}: #{e.message}")
       false
@@ -327,6 +332,7 @@ module ThreeDgcViewer
     end
 
     def replace_gaussians(gaussian_set, max_pairs: nil, auto_fit: true)
+      validate_gpu_buffer_budget!(gaussian_set, max_pairs: max_pairs)
       @resources.release
       @resources = build_gaussian_resources(gaussian_set, max_pairs: max_pairs)
       @resource_generation += 1
@@ -375,6 +381,36 @@ module ThreeDgcViewer
         max_pairs: max_pairs,
         pair_capacity_factor: @pair_capacity_factor
       )
+    end
+
+    def estimate_gaussian_resources(gaussian_set, max_pairs: nil)
+      GaussianResources.new(
+        gaussian_set: gaussian_set,
+        render_width: @render_width,
+        render_height: @render_height,
+        max_pairs: max_pairs,
+        pair_capacity_factor: @pair_capacity_factor
+      )
+    end
+
+    def validate_gpu_buffer_budget!(gaussian_set, max_pairs: nil)
+      return unless @max_gpu_buffer_bytes
+
+      estimate = estimate_gaussian_resources(gaussian_set, max_pairs: max_pairs).estimated_buffer_bytes
+      return if estimate <= @max_gpu_buffer_bytes
+
+      raise ResourceError,
+        "estimated GPU buffer usage #{ByteSize.format(estimate)} exceeds limit " \
+        "#{ByteSize.format(@max_gpu_buffer_bytes)}"
+    end
+
+    def validate_optional_positive_int(value, name)
+      return nil if value.nil?
+
+      integer = Integer(value, exception: false)
+      raise ArgumentError, "#{name} must be positive" unless integer&.positive?
+
+      integer
     end
 
     def null_surface_message

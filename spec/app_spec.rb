@@ -84,6 +84,7 @@ RSpec.describe ThreeDgcViewer::App do
       --low-vram
       --max-gaussians 123
       --max-file-bytes 456
+      --max-gpu-buffer-bytes 789
       --shader-dev
       --watch
       --benchmark 3
@@ -120,6 +121,7 @@ RSpec.describe ThreeDgcViewer::App do
     expect(options.low_vram).to eq(true)
     expect(options.max_gaussians).to eq(123)
     expect(options.max_file_bytes).to eq(456)
+    expect(options.max_gpu_buffer_bytes).to eq(789)
     expect(options.shader_dev).to eq(true)
     expect(options.watch).to eq(true)
     expect(options.benchmark).to eq(3)
@@ -251,6 +253,8 @@ RSpec.describe ThreeDgcViewer::App do
   it "rejects invalid max file byte limits" do
     expect { described_class.parse_options(%w[--max-file-bytes 0]) }
       .to raise_error(OptionParser::InvalidArgument, /max-file-bytes/)
+    expect { described_class.parse_options(%w[--max-gpu-buffer-bytes 0]) }
+      .to raise_error(OptionParser::InvalidArgument, /max-gpu-buffer-bytes/)
   end
 
   it "rejects invalid quality presets" do

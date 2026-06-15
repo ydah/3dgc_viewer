@@ -495,6 +495,28 @@ RSpec.describe ThreeDgcViewer::AppState do
     invalid&.unlink
   end
 
+  it "keeps the current scene when estimated GPU buffers exceed the configured budget" do
+    valid = build_ply_file(".ply")
+    oversized = build_ply_file(".ply")
+    logger, output = string_logger
+    window = FakeWindow.new(1280, 720)
+    state = described_class.new(window, logger: logger)
+    state.handle_drop(valid.path)
+    previous_title = window.title
+    state.instance_variable_set(:@max_gpu_buffer_bytes, state.resources.estimated_buffer_bytes - 1)
+
+    result = state.handle_drop(oversized.path)
+
+    expect(result).to eq(false)
+    expect(state.resources.gaussian_count).to eq(1)
+    expect(window.title).to eq(previous_title)
+    expect(output.string).to include("scene load failed for #{oversized.path}")
+    expect(output.string).to include("estimated GPU buffer usage")
+  ensure
+    valid&.unlink
+    oversized&.unlink
+  end
+
   it "does not repeatedly reload the same failed watched file change" do
     file = build_ply_file(".ply")
     logger, output = string_logger
