@@ -414,7 +414,7 @@ module ThreeDgcViewer
 
       items = @retain_items ? [] : nil
       packed = Gaussian.packed_buffer(:gaussian3d, header.vertex_count)
-      statistics = StatisticsBuilder.new
+      statistics = StatisticsBuilder.new(header.vertex_count)
       row_unpack_directive = vertex_row_unpack_directive(header)
 
       header.vertex_count.times do |index|
@@ -480,7 +480,7 @@ module ThreeDgcViewer
 
       items = @retain_items ? [] : nil
       packed = Gaussian.packed_buffer(:gaussian4d, header.vertex_count)
-      statistics = StatisticsBuilder.new
+      statistics = StatisticsBuilder.new(header.vertex_count)
       row_unpack_directive = vertex_row_unpack_directive(header)
 
       header.vertex_count.times do |index|
@@ -755,7 +755,8 @@ module ThreeDgcViewer
     class StatisticsBuilder
       attr_reader :count
 
-      def initialize
+      def initialize(source_vertex_count = 0)
+        @source_vertex_count = source_vertex_count.to_i
         @count = 0
         @invalid_count = 0
         @min = nil
@@ -783,6 +784,7 @@ module ThreeDgcViewer
 
       def to_statistics
         Gaussian::Statistics.new(
+          source_vertex_count: @source_vertex_count,
           count: @count,
           bounds: Gaussian::Bounds.new(min: @min, max: @max),
           opacity_min: @opacity_min,

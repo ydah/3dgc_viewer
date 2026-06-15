@@ -43,12 +43,13 @@ module ThreeDgcViewer
     end
 
     Statistics = Struct.new(
-      :count, :bounds, :opacity_min, :opacity_max,
+      :source_vertex_count, :count, :bounds, :opacity_min, :opacity_max,
       :scale_min, :scale_max, :invalid_count,
       keyword_init: true
     ) do
       def self.empty
         new(
+          source_vertex_count: 0,
           count: 0,
           bounds: Bounds.empty,
           opacity_min: nil,

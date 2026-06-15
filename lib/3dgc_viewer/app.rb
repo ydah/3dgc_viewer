@@ -610,6 +610,7 @@ module ThreeDgcViewer
       return puts_json(scene_info_hash(gaussian_set, stats)) if @options.json
 
       puts "kind: #{gaussian_set.kind}"
+      puts "source_vertices: #{source_vertex_count(gaussian_set, stats)}"
       puts "gaussians: #{gaussian_set.count}"
       puts "invalid_gaussians: #{stats.invalid_count}"
       unless stats.bounds.empty?
@@ -726,6 +727,7 @@ module ThreeDgcViewer
     def scene_info_hash(gaussian_set, stats)
       {
         kind: gaussian_set.kind,
+        source_vertices: source_vertex_count(gaussian_set, stats),
         gaussians: gaussian_set.count,
         invalid_gaussians: stats.invalid_count,
         bounds: stats.bounds.empty? ? nil : {
@@ -874,6 +876,12 @@ module ThreeDgcViewer
       return nil unless min && max
 
       [min, max]
+    end
+
+    def source_vertex_count(gaussian_set, stats)
+      return stats.source_vertex_count if stats.respond_to?(:source_vertex_count) && stats.source_vertex_count
+
+      gaussian_set.count.to_i + stats.invalid_count.to_i
     end
 
     def run_window_only

@@ -158,6 +158,7 @@ RSpec.describe ThreeDgcViewer::PlyLoader do
 
     set = described_class.parse_bytes(build_ply(properties, rows))
 
+    expect(set.statistics.source_vertex_count).to eq(2)
     expect(set.count).to eq(1)
     expect(set.items.length).to eq(1)
     expect(set.statistics.invalid_count).to eq(1)

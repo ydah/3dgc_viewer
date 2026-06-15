@@ -378,6 +378,7 @@ RSpec.describe ThreeDgcViewer::App do
     data = JSON.parse(output)
 
     expect(data.fetch("kind")).to eq("gaussian3d")
+    expect(data.fetch("source_vertices")).to eq(1)
     expect(data.fetch("gaussians")).to eq(1)
   ensure
     file&.unlink
@@ -389,7 +390,7 @@ RSpec.describe ThreeDgcViewer::App do
 
     expect do
       result = described_class.run(["--file", file.path, "--print-scene-info"])
-    end.to output(/kind: gaussian3d\n.*estimated_gpu_buffer_bytes:/m).to_stdout
+    end.to output(/kind: gaussian3d\nsource_vertices: 1\n.*estimated_gpu_buffer_bytes:/m).to_stdout
 
     expect(result).to eq(0)
   ensure
@@ -403,6 +404,7 @@ RSpec.describe ThreeDgcViewer::App do
 
     data = JSON.parse(output)
     expect(data.fetch("kind")).to eq("gaussian3d")
+    expect(data.fetch("source_vertices")).to eq(1)
     expect(data.fetch("gaussians")).to eq(1)
     expect(data.fetch("resource_estimate")).to include(
       "render_width" => ThreeDgcViewer::Scene::SCREEN_WIDTH,
