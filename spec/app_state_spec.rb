@@ -4,6 +4,7 @@ require "spec_helper"
 require "logger"
 require "stringio"
 require "tempfile"
+require "tmpdir"
 
 RSpec.describe ThreeDgcViewer::AppState do
   FakeWindow = Struct.new(:width, :height, :title) do
@@ -542,9 +543,21 @@ RSpec.describe ThreeDgcViewer::AppState do
     path = missing.path
     missing.close
     missing.unlink
-    state = described_class.new(FakeWindow.new(1280, 720), logger: quiet_logger)
+    logger, output = string_logger
+    state = described_class.new(FakeWindow.new(1280, 720), logger: logger)
 
-    expect { state.handle_drop(path) }.not_to raise_error
+    expect(state.handle_drop(path)).to eq(false)
+    expect(output.string).to include("file does not exist: #{path}")
+  end
+
+  it "rejects dropped directories before parsing" do
+    Dir.mktmpdir do |dir|
+      logger, output = string_logger
+      state = described_class.new(FakeWindow.new(1280, 720), logger: logger)
+
+      expect(state.handle_drop(dir)).to eq(false)
+      expect(output.string).to include("not a regular file: #{dir}")
+    end
   end
 
   it "releases pending pair overflow readbacks when shutting down" do

@@ -175,6 +175,7 @@ module ThreeDgcViewer
     end
 
     def handle_drop(path, max_pairs: nil)
+      path = validate_scene_file!(path)
       gaussian_set = PlyLoader.parse_file(
         path,
         retain_items: false,
@@ -402,6 +403,16 @@ module ThreeDgcViewer
       raise ResourceError,
         "estimated GPU buffer usage #{ByteSize.format(estimate)} exceeds limit " \
         "#{ByteSize.format(@max_gpu_buffer_bytes)}"
+    end
+
+    def validate_scene_file!(path)
+      path = path.to_s
+      raise PlyError, "file path is empty" if path.empty?
+      raise PlyError, "file does not exist: #{path}" unless File.exist?(path)
+      raise PlyError, "not a regular file: #{path}" unless File.file?(path)
+      raise PlyError, "file is not readable: #{path}" unless File.readable?(path)
+
+      path
     end
 
     def validate_optional_positive_int(value, name)
