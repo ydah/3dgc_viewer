@@ -457,6 +457,13 @@ RSpec.describe ThreeDgcViewer::PlyLoader do
       .to raise_error(ThreeDgcViewer::PlyError, /invalid property line/)
   end
 
+  it "rejects malformed PLY format lines with trailing tokens" do
+    bytes = "ply\nformat binary_little_endian 1.0 trailing\nelement vertex 0\nend_header\n"
+
+    expect { described_class.parse_bytes(bytes.b) }
+      .to raise_error(ThreeDgcViewer::PlyError, /invalid format line/)
+  end
+
   it "rejects excessive PLY vertex property counts" do
     header = +"ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
     (described_class::MAX_VERTEX_PROPERTIES + 1).times do |index|

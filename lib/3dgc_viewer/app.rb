@@ -473,7 +473,9 @@ module ThreeDgcViewer
         if options.frame_sequence_step && !options.frame_sequence_step.to_f.finite?
           raise OptionParser::InvalidArgument, "--frame-sequence-step must be finite"
         end
-        raise OptionParser::InvalidArgument, "--frame-sequence must include a printf integer placeholder" unless options.frame_sequence.include?("%")
+        unless frame_sequence_integer_placeholder?(options.frame_sequence)
+          raise OptionParser::InvalidArgument, "--frame-sequence must include a printf integer placeholder"
+        end
 
         validate_image_output_path("--frame-sequence", format_frame_sequence_path(options.frame_sequence, 0))
         return
@@ -522,6 +524,10 @@ module ThreeDgcViewer
 
     def self.format_frame_sequence_path(pattern, index)
       format(pattern, index)
+    end
+
+    def self.frame_sequence_integer_placeholder?(pattern)
+      pattern.to_s.match?(/%(?:[ #+\-0]*\d*(?:\.\d+)?[diu])/)
     end
 
     def self.apply_render_scale(options, explicit_render_size:)

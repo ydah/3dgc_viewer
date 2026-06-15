@@ -284,6 +284,8 @@ module ThreeDgcViewer
     end
 
     def parse_format(tokens)
+      raise PlyError, "invalid format line" unless tokens.length == 3
+
       value = tokens[1]
       version = tokens[2]
       raise PlyError, "unsupported PLY format version: #{version.inspect}" unless version == "1.0"

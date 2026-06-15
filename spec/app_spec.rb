@@ -321,6 +321,8 @@ RSpec.describe ThreeDgcViewer::App do
   it "rejects invalid frame sequence options" do
     expect { described_class.parse_options(%w[--frame-sequence frame.pam]) }
       .to raise_error(OptionParser::InvalidArgument, /frame-sequence/)
+    expect { described_class.parse_options(%w[--frame-sequence frame_%s.pam]) }
+      .to raise_error(OptionParser::InvalidArgument, /integer placeholder/)
     expect { described_class.parse_options(%w[--frame-sequence-count 2]) }
       .to raise_error(OptionParser::InvalidArgument, /frame-sequence-count/)
   end
