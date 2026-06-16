@@ -187,6 +187,7 @@ RSpec.describe ThreeDgcViewer::BinaryPack do
   it "packs flat arrays and nested arrays with the same public API" do
     expect(described_class.u32([1, 2, 3])).to eq([1, 2, 3].pack("L<*").b)
     expect(described_class.f32([[1.0, 2.0], [3.0]])).to eq([1.0, 2.0, 3.0].pack("e*").b)
+    expect(described_class.i32([[1], [[-2, 3]], 4])).to eq([1, -2, 3, 4].pack("l<*").b)
   end
 
   it "concatenates chunks into a binary string" do
