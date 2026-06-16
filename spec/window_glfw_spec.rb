@@ -19,6 +19,22 @@ RSpec.describe ThreeDgcViewer::Window::GLFW do
     expect(described_class.platform_hint).to include("GLFW_LIB")
   end
 
+  it "includes locator details when GLFW fails to load" do
+    native = described_class::Native
+    location = ThreeDgcViewer::LibraryLocator::Location.new(
+      path: "/missing/glfw3.dll",
+      source: :env,
+      exists: false
+    )
+    allow(ThreeDgcViewer::LibraryLocator).to receive(:glfw_location).and_return(location)
+    allow(native).to receive(:ffi_lib).and_raise(LoadError, "missing library")
+
+    expect { native.load! }
+      .to raise_error(ThreeDgcViewer::WindowError, %r{/missing/glfw3\.dll.*env.*exists=false.*missing library})
+  ensure
+    native&.instance_variable_set(:@loaded, false)
+  end
+
   it "terminates GLFW only after the last window is destroyed" do
     first_ptr = FFI::MemoryPointer.new(:char)
     second_ptr = FFI::MemoryPointer.new(:char)

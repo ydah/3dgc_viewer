@@ -98,6 +98,10 @@ module ThreeDgcViewer
       Location.new(path: path, source: source, exists: File.file?(path))
     end
 
+    def describe_location(location)
+      "#{location.path} (#{location.source}, exists=#{location.exists})"
+    end
+
     def fallback_library_name(base)
       return "#{base}.dll" if platform.start_with?("windows-")
 

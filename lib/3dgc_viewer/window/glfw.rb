@@ -29,7 +29,8 @@ module ThreeDgcViewer
           def load!
             return if @loaded
 
-            ffi_lib LibraryLocator.glfw_path
+            location = LibraryLocator.glfw_location
+            ffi_lib location.path
             attach_function :glfwInit, [], :int
             attach_function :glfwGetError, [:pointer], :int
             attach_function :glfwTerminate, [], :void
@@ -53,7 +54,8 @@ module ThreeDgcViewer
             attach_function :glfwSetWindowTitle, [:pointer, :string], :void
             @loaded = true
           rescue LoadError, FFI::NotFoundError => e
-            raise WindowError, "failed to load GLFW (set GLFW_LIB if needed): #{e.message}"
+            detail = location ? " from #{LibraryLocator.describe_location(location)}" : ""
+            raise WindowError, "failed to load GLFW#{detail} (set GLFW_LIB if needed): #{e.message}"
           end
 
           def last_error_message

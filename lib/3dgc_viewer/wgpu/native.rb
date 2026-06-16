@@ -15,11 +15,13 @@ module ThreeDgcViewer
         def load!
           return if @loaded
 
-          ffi_lib LibraryLocator.wgpu_native_path
+          location = LibraryLocator.wgpu_native_location
+          ffi_lib location.path
           attach_core_functions
           @loaded = true
         rescue LoadError, FFI::NotFoundError => e
-          raise WgpuError, "failed to load wgpu-native (set WGPU_NATIVE_LIB if needed): #{e.message}"
+          detail = location ? " from #{LibraryLocator.describe_location(location)}" : ""
+          raise WgpuError, "failed to load wgpu-native#{detail} (set WGPU_NATIVE_LIB if needed): #{e.message}"
         end
 
         private

@@ -22,6 +22,13 @@ RSpec.describe ThreeDgcViewer::LibraryLocator do
     file&.unlink
   end
 
+  it "formats locator details for diagnostics" do
+    location = described_class::Location.new(path: "/missing/libwgpu_native.so", source: :fallback, exists: false)
+
+    expect(described_class.describe_location(location))
+      .to eq("/missing/libwgpu_native.so (fallback, exists=false)")
+  end
+
   it "uses the wgpu gem native library override when the low-level override is absent" do
     file = Tempfile.new("libwgpu_native")
     previous_native = ENV["WGPU_NATIVE_LIB"]
