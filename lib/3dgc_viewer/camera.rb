@@ -241,7 +241,12 @@ module ThreeDgcViewer
     end
 
     def camera_right(offset, up)
-      Math3D::Vec3.normalize(Math3D::Vec3.cross(up, Math3D::Vec3.normalize(offset)))
+      forward = Math3D::Vec3.normalize(offset)
+      right = Math3D::Vec3.normalize(Math3D::Vec3.cross(up, forward))
+      return right if Math3D::Vec3.length(right) >= Math3D::EPSILON
+
+      fallback_up = forward[1].abs < 0.9 ? [0.0, 1.0, 0.0] : [1.0, 0.0, 0.0]
+      Math3D::Vec3.normalize(Math3D::Vec3.cross(fallback_up, forward))
     end
 
     def axis_value(negative_key, positive_key)

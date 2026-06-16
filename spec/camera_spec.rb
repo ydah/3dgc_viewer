@@ -84,6 +84,36 @@ RSpec.describe ThreeDgcViewer::CameraController do
     expect(camera.target).not_to eq(initial_target)
   end
 
+  it "orbits when the camera up vector is parallel to the view direction" do
+    camera = ThreeDgcViewer::Camera.default(width: 1280, height: 720)
+    camera.eye = [0.0, 10.0, 0.0]
+    camera.target = [0.0, 0.0, 0.0]
+    camera.up = [0.0, 1.0, 0.0]
+    controller = described_class.new
+
+    controller.begin_pointer(described_class::POINTER_ORBIT, 100.0, 100.0)
+    result = controller.move_pointer(camera, 100.0, 130.0)
+
+    expect(result).to eq(:active)
+    expect(camera.eye[0].abs).to be > 0.0
+    expect(camera.eye).to all(be_finite)
+  end
+
+  it "pans when the camera up vector is parallel to the view direction" do
+    camera = ThreeDgcViewer::Camera.default(width: 1280, height: 720)
+    camera.eye = [0.0, 10.0, 0.0]
+    camera.target = [0.0, 0.0, 0.0]
+    camera.up = [0.0, 1.0, 0.0]
+    controller = described_class.new
+
+    controller.begin_pointer(described_class::POINTER_PAN, 100.0, 100.0)
+    result = controller.move_pointer(camera, 130.0, 100.0)
+
+    expect(result).to eq(:active)
+    expect(camera.target[2].abs).to be > 0.0
+    expect(camera.target).to all(be_finite)
+  end
+
   it "zooms from scroll offsets" do
     camera = ThreeDgcViewer::Camera.default(width: 1280, height: 720)
     controller = described_class.new
