@@ -52,6 +52,25 @@ RSpec.describe ThreeDgcViewer::ShaderLoader do
     end
   end
 
+  it "rejects shader symlinks that resolve outside the shader directory" do
+    Dir.mktmpdir do |dir|
+      outside = File.join(Dir.tmpdir, "outside-shader-#{Process.pid}.wgsl")
+      link = File.join(dir, "linked.wgsl")
+      File.write(outside, "outside shader")
+      begin
+        File.symlink(outside, link)
+      rescue NotImplementedError, Errno::EACCES, Errno::EPERM
+        skip "symlinks are unavailable"
+      end
+      loader = described_class.new(nil, shader_dir: dir)
+
+      expect { loader.source("linked.wgsl") }
+        .to raise_error(ThreeDgcViewer::ShaderError, /escapes shader directory/)
+    ensure
+      File.delete(outside) if outside && File.exist?(outside)
+    end
+  end
+
   it "reports the shader name when module creation fails" do
     device = Class.new do
       def create_shader_module(label:, code:)

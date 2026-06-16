@@ -10,6 +10,7 @@ module ThreeDgcViewer
     def initialize(device = nil, shader_dir: LibraryLocator.shader_dir, cache_sources: true)
       @device = device
       @shader_dir = File.expand_path(shader_dir)
+      @shader_real_dir = File.directory?(@shader_dir) ? File.realpath(@shader_dir) : @shader_dir
       @cache_sources = cache_sources
       @source_cache = {}
       @module_cache = {}
@@ -78,9 +79,18 @@ module ThreeDgcViewer
 
     def shader_path(name)
       path = File.expand_path(name, @shader_dir)
-      return path if path == @shader_dir || path.start_with?("#{@shader_dir}#{File::SEPARATOR}")
+      raise ShaderError, "shader path escapes shader directory: #{name}" unless path_within_directory?(path, @shader_dir)
+
+      return path unless File.exist?(path)
+
+      real_path = File.realpath(path)
+      return real_path if path_within_directory?(real_path, @shader_real_dir)
 
       raise ShaderError, "shader path escapes shader directory: #{name}"
+    end
+
+    def path_within_directory?(path, directory)
+      path == directory || path.start_with?("#{directory}#{File::SEPARATOR}")
     end
   end
 end
