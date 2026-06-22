@@ -3,7 +3,7 @@
 module ThreeDgcViewer
   class << self
     def render(path, output:, width: nil, height: nil, render_width: nil, render_height: nil,
-               render_scale: nil,
+               render_scale: nil, render_size_window: false,
                background_color: nil, transparent_background: false,
                exposure: nil, gamma: nil, brightness: nil, contrast: nil,
                opacity_threshold: nil, scale_multiplier: nil,
@@ -20,6 +20,7 @@ module ThreeDgcViewer
       append_option(argv, "--render-width", render_width)
       append_option(argv, "--render-height", render_height)
       append_option(argv, "--render-scale", render_scale)
+      argv << "--render-size-window" if render_size_window
       append_option(argv, "--max-pairs", max_pairs)
       append_option(argv, "--background-color", background_color)
       argv << "--transparent-background" if transparent_background

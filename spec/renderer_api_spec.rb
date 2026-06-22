@@ -91,4 +91,21 @@ RSpec.describe "ThreeDgcViewer.render" do
 
     expect(result).to eq(0)
   end
+
+  it "delegates window-synced render size to CLI options" do
+    expect(ThreeDgcViewer::App).to receive(:run).with([
+      "--file", "scene.ply",
+      "--screenshot", "frame.ppm",
+      "--hidden",
+      "--render-size-window"
+    ]).and_return(0)
+
+    result = ThreeDgcViewer.render(
+      "scene.ply",
+      output: "frame.ppm",
+      render_size_window: true
+    )
+
+    expect(result).to eq(0)
+  end
 end
