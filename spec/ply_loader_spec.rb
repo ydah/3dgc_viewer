@@ -114,6 +114,24 @@ RSpec.describe ThreeDgcViewer::PlyLoader do
     file&.unlink
   end
 
+  it "rejects a malformed PLY corpus with PlyError" do
+    malformed_inputs = [
+      "".b,
+      "not a ply".b,
+      "ply\n".b,
+      "ply\nformat ascii 1.0\n".b,
+      "ply\nformat ascii 1.0\ncomment \xFF\nend_header\n".b,
+      "ply\nformat binary_little_endian 1.0\nelement vertex -1\nend_header\n".b,
+      "ply\nformat binary_little_endian 1.0\nelement vertex 1\nproperty float x\nend_header\n".b,
+      "\x1F\x8Bnot a valid gzip stream".b
+    ]
+
+    malformed_inputs.each do |bytes|
+      expect { described_class.parse_bytes(bytes) }
+        .to raise_error(ThreeDgcViewer::PlyError)
+    end
+  end
+
   it "can parse without retaining Gaussian objects" do
     properties = REQUIRED_3D.map { |name| ["float", name] }
     rows = [
