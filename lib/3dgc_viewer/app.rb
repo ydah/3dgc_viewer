@@ -254,6 +254,7 @@ module ThreeDgcViewer
       validate_dimension("--height", options.height, MAX_WINDOW_DIMENSION)
       validate_dimension("--render-width", options.render_width, MAX_RENDER_DIMENSION)
       validate_dimension("--render-height", options.render_height, MAX_RENDER_DIMENSION)
+      validate_render_size_options(options, explicit_render_size: explicit_render_size)
       validate_camera_options(options)
       validate_time_options(options)
       validate_tone_options(options)
@@ -500,6 +501,12 @@ module ThreeDgcViewer
       return unless options.smoke_frame || options.screenshot || options.benchmark || options.frame_sequence || options.print_render_stats
 
       raise OptionParser::InvalidArgument, "--window-only cannot be combined with render batch options"
+    end
+
+    def self.validate_render_size_options(options, explicit_render_size:)
+      return unless options.render_size_window && explicit_render_size
+
+      raise OptionParser::InvalidArgument, "--render-size-window cannot be combined with --render-width/--render-height"
     end
 
     def self.validate_recent_files_options(options)

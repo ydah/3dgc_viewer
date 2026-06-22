@@ -31,11 +31,18 @@ RSpec.describe ThreeDgcViewer::App do
     options = described_class.parse_options(%w[
       --render-width 321
       --render-height 181
-      --render-size-window
     ])
 
     expect(options.render_width).to eq(321)
     expect(options.render_height).to eq(181)
+    expect(options.render_size_window).to eq(false)
+  end
+
+  it "parses window-synced render size options" do
+    options = described_class.parse_options(%w[
+      --render-size-window
+    ])
+
     expect(options.render_size_window).to eq(true)
   end
 
@@ -198,6 +205,8 @@ RSpec.describe ThreeDgcViewer::App do
       .to raise_error(OptionParser::InvalidArgument, /width/)
     expect { described_class.parse_options(%w[--width 32768 --height 32768 --render-scale 4]) }
       .to raise_error(OptionParser::InvalidArgument, /render-width.*32768/)
+    expect { described_class.parse_options(%w[--render-size-window --render-width 640]) }
+      .to raise_error(OptionParser::InvalidArgument, /render-size-window/)
   end
 
   it "rejects invalid camera options" do
