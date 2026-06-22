@@ -8,7 +8,10 @@ module ThreeDgcViewer
                exposure: nil, gamma: nil, brightness: nil, contrast: nil,
                opacity_threshold: nil, scale_multiplier: nil,
                sh_degree: nil, max_gaussians: nil, max_file_bytes: nil,
+               max_gpu_buffer_bytes: nil, max_pairs: nil,
+               camera: nil, eye: nil, target: nil, up: nil, fov: nil, znear: nil, zfar: nil,
                time: nil, time_speed: nil, time_range: nil, pause: false,
+               turntable_speed: nil, power_preference: nil, present_mode: nil, show_axis: true,
                quality: nil, low_vram: false,
                camera_preset: nil, assert_nonzero: false)
       argv = ["--file", path.to_s, "--screenshot", output.to_s, "--hidden"]
@@ -17,6 +20,7 @@ module ThreeDgcViewer
       append_option(argv, "--render-width", render_width)
       append_option(argv, "--render-height", render_height)
       append_option(argv, "--render-scale", render_scale)
+      append_option(argv, "--max-pairs", max_pairs)
       append_option(argv, "--background-color", background_color)
       argv << "--transparent-background" if transparent_background
       append_option(argv, "--exposure", exposure)
@@ -28,10 +32,22 @@ module ThreeDgcViewer
       append_option(argv, "--sh-degree", sh_degree)
       append_option(argv, "--max-gaussians", max_gaussians)
       append_option(argv, "--max-file-bytes", max_file_bytes)
+      append_option(argv, "--max-gpu-buffer-bytes", max_gpu_buffer_bytes)
+      append_option(argv, "--camera", camera)
+      append_option(argv, "--eye", format_vec3(eye))
+      append_option(argv, "--target", format_vec3(target))
+      append_option(argv, "--up", format_vec3(up))
+      append_option(argv, "--fov", fov)
+      append_option(argv, "--znear", znear)
+      append_option(argv, "--zfar", zfar)
       append_option(argv, "--time", time)
       append_option(argv, "--time-speed", time_speed)
       append_option(argv, "--time-range", format_time_range(time_range))
       argv << "--pause" if pause
+      append_option(argv, "--turntable-speed", turntable_speed)
+      append_option(argv, "--power-preference", power_preference)
+      append_option(argv, "--present-mode", present_mode)
+      argv << "--no-axis" unless show_axis
       append_option(argv, "--quality", quality)
       argv << "--low-vram" if low_vram
       append_option(argv, "--camera-preset", camera_preset)
@@ -48,6 +64,13 @@ module ThreeDgcViewer
     end
 
     def format_time_range(value)
+      return nil if value.nil?
+      return value if value.is_a?(String)
+
+      Array(value).join(",")
+    end
+
+    def format_vec3(value)
       return nil if value.nil?
       return value if value.is_a?(String)
 
