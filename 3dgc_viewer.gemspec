@@ -20,5 +20,5 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "ffi", "~> 1.17"
   spec.add_dependency "logger", "~> 1.7"
-  spec.add_dependency "wgpu", "~> 1.1"
+  spec.add_dependency "wgpu", ">= 1.1", "< 3.0"
 end
